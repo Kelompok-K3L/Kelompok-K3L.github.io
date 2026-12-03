@@ -300,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initAuditChecklist();
   initQuiz();
   renderComparisonBars();
+  initScrollAnimations();
 });
 
 // Initial Welcome Preloader ("Kelompok 1 will be Ready" 1% -> 100%)
@@ -470,6 +471,11 @@ function initPageRouter() {
 
       // Scroll to top of the page smoothly
       window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // Refresh scroll reveal animations for newly active page
+      if (typeof window.refreshScrollAnimations === "function") {
+        setTimeout(window.refreshScrollAnimations, 60);
+      }
     };
 
     if (withAnimation && pageLoader) {
@@ -673,6 +679,10 @@ function renderSigns(categoryFilter = "all") {
     `;
     container.appendChild(card);
   });
+
+  if (typeof window.refreshScrollAnimations === "function") {
+    window.refreshScrollAnimations();
+  }
 
   // Filter Buttons
   filterBtns.forEach(btn => {
@@ -999,3 +1009,112 @@ document.addEventListener("click", (e) => {
     closeGlobalModal();
   }
 });
+
+// ===================================================================
+// SCROLL ANIMATIONS (Reveal on Scroll, Progress Bar, & Header State)
+// ===================================================================
+function initScrollAnimations() {
+  const header = document.querySelector(".site-header");
+  const progressBar = document.getElementById("scrollProgressBar");
+
+  function updateScrollEffects() {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+
+    if (header) {
+      if (scrollTop > 16) {
+        header.classList.add("scrolled");
+      } else {
+        header.classList.remove("scrolled");
+      }
+    }
+
+    if (progressBar) {
+      const scrollPercent = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+      progressBar.style.width = `${scrollPercent}%`;
+    }
+  }
+
+  window.addEventListener("scroll", updateScrollEffects, { passive: true });
+  updateScrollEffects();
+
+  const revealSelectors = [
+    ".section-header",
+    ".catalog-header",
+    ".stat-card",
+    ".module-card",
+    ".pillar-card",
+    ".risk-spectrum",
+    ".spectrum-step",
+    ".indicator-card",
+    ".incidents-wrapper",
+    ".incident-item",
+    ".apd-showcase-box",
+    ".sign-card",
+    ".chart-card",
+    ".comparison-card",
+    ".tool-card",
+    ".journal-card",
+    ".team-card",
+    ".page-bottom-nav"
+  ].join(", ");
+
+  let scrollObserver = null;
+
+  if ("IntersectionObserver" in window) {
+    scrollObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("revealed");
+          scrollObserver.unobserve(entry.target);
+        }
+      });
+    }, {
+      threshold: 0.08,
+      rootMargin: "0px 0px -30px 0px"
+    });
+  }
+
+  function setupRevealTargets() {
+    const targets = document.querySelectorAll(revealSelectors);
+    targets.forEach((el) => {
+      if (!el.classList.contains("reveal-on-scroll")) {
+        el.classList.add("reveal-on-scroll");
+
+        // Stagger delay for sibling cards in the same grid/row
+        const parent = el.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter(child =>
+            child.matches(revealSelectors)
+          );
+          const idx = siblings.indexOf(el);
+          if (idx > 0) {
+            const delayMs = Math.min((idx % 6) * 70, 350);
+            el.style.transitionDelay = `${delayMs}ms`;
+          }
+        }
+      }
+    });
+  }
+
+  window.refreshScrollAnimations = function() {
+    setupRevealTargets();
+    updateScrollEffects();
+
+    const activePage = document.querySelector(".page-view.active");
+    if (!activePage) return;
+
+    const pageTargets = activePage.querySelectorAll(".reveal-on-scroll");
+    pageTargets.forEach((el) => {
+      if (!el.classList.contains("revealed")) {
+        if (scrollObserver) {
+          scrollObserver.observe(el);
+        } else {
+          el.classList.add("revealed");
+        }
+      }
+    });
+  };
+
+  window.refreshScrollAnimations();
+}
