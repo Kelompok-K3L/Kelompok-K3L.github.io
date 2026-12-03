@@ -196,14 +196,14 @@ const k3SignsData = [
 const scientificJournalsData = [
   {
     id: "jurnal1",
-    title: "Editorial: Urgensi Keselamatan Kesehatan Kerja dan Lingkungan (K3L)",
-    author: "Aulia Rahman, SKM",
-    institution: "Departemen Kesehatan Lingkungan dan Kerja, Fakultas Kesehatan Masyarakat, Universitas Andalas",
-    journalName: "Jurnal Keselamatan, Kesehatan Kerja dan Lingkungan (JK3L)",
-    volume: "Vol. 01 No. 01, Tahun 2020",
-    url: "http://jk3l.fkm.unand.ac.id/",
-    summary: "Mengkaji esensi K3L yang tidak terpisahkan dalam pembangunan nasional. Mengabaikan K3L berdampak pada kerugian fatal seperti kecelakaan kerja (luka gores hingga patah tulang dan kematian), gangguan kesehatan (gangguan pendengaran/tuli, serangan jantung, stroke), hingga kerusakan ekologis yang mengancam masyarakat luas. Menyoroti pentingnya kepatuhan regulasi pemerintah.",
-    keyTakeaway: "K3L adalah hak asasi pekerja dan fondasi keberlanjutan peradaban. Regulasi telah lengkap, namun komitmen implementasi di lapangan masih menjadi tantangan utama."
+    title: "Implementasi Program Keselamatan dan Kesehatan Kerja di UPTK3L Universitas Diponegoro",
+    author: "Yusfi Achmad Pradana, Sulardjaka, & Widayat",
+    institution: "Program Studi Program Profesi Insinyur, Fakultas Teknik, Universitas Diponegoro",
+    journalName: "Jurnal Profesi Insinyur Indonesia (JPII)",
+    volume: "Vol. 4 No. 1, hlm. 10-13, Tahun 2026",
+    url: "https://ejournal2.undip.ac.id/index.php/jpii/article/view/32292",
+    summary: "Mengkaji implementasi program K3 di UPTK3L Universitas Diponegoro (termasuk pengelolaan sampah 3R di TPST) melalui observasi, dokumentasi, dan kuesioner skala Likert terhadap 12 responden. Menilai 5 aspek utama: jaminan kesehatan K3, pelatihan K3, ketersediaan & penggunaan APD (serta sarana P3K & APAR), kesesuaian beban kerja, dan pengaturan jam kerja.",
+    keyTakeaway: "Implementasi program K3 yang terstruktur sesuai UU No. 1/1970 (jaminan kesehatan, pelatihan K3 berkala, APD lengkap, beban dan jam kerja proporsional) terbukti menurunkan absentisme, menekan biaya klaim kesehatan, mengurangi turnover karyawan, serta meningkatkan produktivitas kerja."
   },
   {
     id: "jurnal2",
@@ -346,30 +346,75 @@ function initInitialPreloader() {
   requestAnimationFrame(updateLoader);
 }
 
-// Theme Management (Dark / Light)
+// Theme Management (Dark / Light) with Circular Reveal & Smooth Transition
 function initTheme() {
   const themeToggleBtn = document.getElementById("themeToggleBtn");
-  const themeIcon = document.getElementById("themeIcon");
   
   const savedTheme = localStorage.getItem("safesphere_theme") || "light";
   document.documentElement.setAttribute("data-theme", savedTheme);
-  updateThemeIcon(savedTheme);
+  updateThemeIcon(savedTheme, false);
+
+  function applyTheme(nextTheme) {
+    document.documentElement.setAttribute("data-theme", nextTheme);
+    localStorage.setItem("safesphere_theme", nextTheme);
+    updateThemeIcon(nextTheme, true);
+  }
 
   if (themeToggleBtn) {
-    themeToggleBtn.addEventListener("click", () => {
+    themeToggleBtn.addEventListener("click", (e) => {
       const currentTheme = document.documentElement.getAttribute("data-theme");
       const nextTheme = currentTheme === "dark" ? "light" : "dark";
-      
-      document.documentElement.setAttribute("data-theme", nextTheme);
-      localStorage.setItem("safesphere_theme", nextTheme);
-      updateThemeIcon(nextTheme);
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (document.startViewTransition && !prefersReducedMotion) {
+        const rect = themeToggleBtn.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const endRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y)
+        );
+
+        const transition = document.startViewTransition(() => {
+          applyTheme(nextTheme);
+        });
+
+        transition.ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`
+              ]
+            },
+            {
+              duration: 780,
+              easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+              pseudoElement: "::view-transition-new(root)"
+            }
+          );
+        });
+      } else {
+        document.documentElement.classList.add("theme-transitioning");
+        applyTheme(nextTheme);
+        setTimeout(() => {
+          document.documentElement.classList.remove("theme-transitioning");
+        }, 680);
+      }
     });
   }
 }
 
-function updateThemeIcon(theme) {
+function updateThemeIcon(theme, animate = false) {
   const themeIcon = document.getElementById("themeIcon");
   if (!themeIcon) return;
+
+  if (animate) {
+    themeIcon.classList.remove("theme-icon-animate");
+    void themeIcon.offsetWidth; // trigger reflow for replay
+    themeIcon.classList.add("theme-icon-animate");
+  }
+
   if (theme === "light") {
     // Sun icon
     themeIcon.innerHTML = `
